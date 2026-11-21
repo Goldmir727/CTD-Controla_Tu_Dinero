@@ -52,6 +52,9 @@ class UserPatch(BaseModel):
     # no queden las dos cosas en contra: elegir Mexico y que siga diciendo COP no
     # sirve.
     pais: str | None = Field(default=None, min_length=2, max_length=2)
+    # Idioma de captura por voz y de la interfaz. Se deduce del pais al crear la
+    # cuenta y el usuario puede cambiarlo en Ajustes.
+    idioma: str | None = Field(default=None, pattern="^[a-z]{2}$")
     # El periodo de la revision ya NO sale del pais: lo elige el usuario en
     # Ajustes, y False (mes) es el default porque la app habla para cualquiera,
     # no solo para quien cobra por quincena.
@@ -125,6 +128,7 @@ class UserOut(BaseModel):
     # arranca en mes. Ver services/periodo.py.
     pais: str = "CO"
     pais_nombre: str = "Colombia"
+    idioma: str = "es"
     usa_quincena: bool = False
     locale: str = "es-CO"
     # Aparece cuando el pais del usuario no usa su moneda. La app no convierte:
@@ -155,6 +159,7 @@ def user_out(user, aviso: str | None = None) -> UserOut:
                    simbolo_moneda=simbolo_moneda(user.moneda),
     pais=(user.pais or paises.DEFAULT),
     pais_nombre=paises.nombre(user.pais),
+    idioma=(user.idioma or paises.pais_de(user.pais)["idioma"]),
     aviso_moneda=aviso,
     usa_quincena=bool(user.usa_quincena),
     locale=paises.locale_de(user.pais, user.moneda),

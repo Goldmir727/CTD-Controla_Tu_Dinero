@@ -17,6 +17,9 @@ class User(UUIDBase):
     # quincenas. La moneda se conserva porque el usuario la elige a proposito,
     # pero el simbolo y los separadores salen del pais. Ver services/paises.py.
     pais: Mapped[str] = mapped_column(String(2), default="CO", index=True)
+    # Idioma de captura por voz (Whisper) y de la interfaz. Se deduce del pais
+    # al crear la cuenta y el usuario puede cambiarlo en Ajustes.
+    idioma: Mapped[str] = mapped_column(String(5), default="es")
     # El pais ya NO decide el periodo de la revision: eso lo elige el usuario en
     # Ajustes y arranca en mes (False). La quincena solo se activa si te pagan
     # asi. Ver services/periodo.py.

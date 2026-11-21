@@ -75,6 +75,22 @@
         <span v-if="busy.moneda" class="spinner"></span>Guardar
       </button>
     </div>
+    <button class="item" @click="toggle('idioma')"><span>Idioma de captura por voz<small>{{ idiomas.find((x) => x.codigo === idiomaEdit)?.nombre || idiomaEdit }}</small></span><span>›</span></button>
+    <div v-if="open === 'idioma'" class="panel row2">
+      <p class="sub" style="margin: 0; flex-basis: 100%">
+        Idioma en el que se transcribe tu voz. Se deduce del pais al crear la cuenta.
+      </p>
+      <button
+        v-for="i in idiomas"
+        :key="i.codigo"
+        :class="['chip', idiomaEdit === i.codigo ? 'on' : '']"
+        @click="idiomaEdit = i.codigo"
+      >{{ i.nombre }}</button>
+      <button class="btn-mint" :disabled="busy.moneda" @click="guardarIdioma">
+        <span v-if="busy.moneda" class="spinner"></span>Guardar
+      </button>
+      <p v-if="msg.moneda" class="sub" role="status" aria-live="polite">{{ msg.moneda }}</p>
+    </div>
     <button class="item" @click="toggle('periodo')">
       <span>Cómo cuentas el mes<small>{{ me.usa_quincena ? 'Por quincenas (cada 15 días)' : 'Por mes completo' }}</small></span>
       <span>›</span>
@@ -358,7 +374,7 @@ import { useToast } from '../composables/useToast'
 const router = useRouter()
 const auth = useAuth()
 const toast = useToast()
-const me = ref({ nombre: '', correo: '', moneda: 'COP', pais: 'CO', pais_nombre: 'Colombia', foto_url: null as string | null, usa_quincena: false })
+const me = ref({ nombre: '', correo: '', moneda: 'COP', pais: 'CO', pais_nombre: 'Colombia', idioma: 'es', foto_url: null as string | null, usa_quincena: false })
 const fotoInput = ref<HTMLInputElement | null>(null)
 const cuentas = ref<{ id: string; nombre: string; tipo: string; saldo_actual: number }[]>([])
 const cats = ref<{ id: string; nombre: string; tipo: string; activa: boolean }[]>([])
@@ -393,6 +409,12 @@ const { tema, aplicar: setTema } = useTema()
 const semana = ref(localStorage.getItem('ctd-semana') || 'Lunes')
 const nombreEdit = ref('')
 const paisEdit = ref('CO')
+const idiomaEdit = ref('es')
+const idiomas = [
+  { codigo: 'es', nombre: 'Español' },
+  { codigo: 'en', nombre: 'English' },
+  { codigo: 'pt', nombre: 'Português' },
+]
 const avisoMoneda = ref('')
 const catalogoPaises = ref<{ codigo: string; nombre: string; moneda: string; simbolo: string }[]>([])
 const paisNombre = computed(() => me.value.pais_nombre || me.value.pais || 'Colombia')
@@ -449,6 +471,7 @@ async function recargar() {
   // Se lee capacidades y no solo plan: el backend es quien decide, no el boton.
   esPro.value = m.data.plan === 'pro' || !!m.data.capacidades?.export_excel
   paisEdit.value = m.data.pais || 'CO'
+  idiomaEdit.value = m.data.idioma || 'es'
   configurarFormato(m.data.pais, m.data.moneda)
   nombreEdit.value = me.value.nombre
 }
@@ -490,6 +513,19 @@ const { data } = await api.patch('/auth/me', { pais: paisEdit.value })
   }
   finally { busy.moneda = false }
 }
+async function guardarIdioma() {
+  busy.moneda = true
+  try {
+    const { data } = await api.patch('/auth/me', { idioma: idiomaEdit.value })
+    me.value.idioma = data.idioma || idiomaEdit.value
+    msg.moneda = 'Idioma actualizado.'
+  } catch (e) {
+    err.moneda = detalleError(e)
+  } finally {
+    busy.moneda = false
+  }
+}
+
 /** El backend manda el motivo en `detail`; si no viene, algo mas grave Fallo. */
 function detalleError(e: unknown): string {
   const r = (e as { response?: { data?: { detail?: string } } }).response

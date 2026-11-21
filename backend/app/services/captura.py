@@ -240,7 +240,7 @@ SIN_CAPTURA = (
 )
 
 
-def transcribir(audio: bytes, nombre: str, mime: str = "") -> str:
+def transcribir(audio: bytes, nombre: str, mime: str = "", idioma: str = "es") -> str:
     """Transcribe una nota de voz con Whisper.
 
     El audio NO se guarda: se manda a Groq, se recibe el texto y el binario se
@@ -276,7 +276,7 @@ def transcribir(audio: bytes, nombre: str, mime: str = "") -> str:
         data={
             "model": settings.voz_model,
             # El español colombiano no trae por defecto el acento y la IA lo inventa.
-            "language": "es",
+            "language": idioma or "es",
             "prompt": (
                 "Registros de gastos en Colombia: lucas, mil, millones, corrientazo, "
                 "Nequi, Daviplata, la quincena, el arriendo, el recibo de la luz, "

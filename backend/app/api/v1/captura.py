@@ -157,7 +157,7 @@ def capturar_voz(
     nombre = audio.filename or "nota.webm"
     try:
         datos = audio.file.read()
-        texto = cap.transcribir(datos, nombre, audio.content_type or "")
+        texto = cap.transcribir(datos, nombre, audio.content_type or "", user.idioma or "es")
     except cap.CapturaError as e:
         raise HTTPException(422, str(e))
     finally:

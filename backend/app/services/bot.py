@@ -346,7 +346,7 @@ def procesar(db: Session, telefono: str, texto: str, audio_id: str | None = None
     if audio_id:
         try:
             audio, mime = wa.descargar_audio(audio_id)
-            texto = cap.transcribir(audio, "nota.ogg", mime)
+            texto = cap.transcribir(audio, "nota.ogg", mime, user.idioma or "es")
             transcripcion = "whatsapp"
         except Exception:  # noqa: BLE001
             return "No pude escuchar esa nota de voz 🙉 ¿Me lo escribes?"

@@ -52,6 +52,7 @@ def registro(data: RegistroIn, db: Session = Depends(get_db)):
         data.moneda, paises.DEFAULT)
     user = User(nombre=data.nombre, correo=data.correo, password_hash=hash_password(data.password), moneda=data.moneda,
                 pais=pais,
+                idioma=paises.pais_de(pais)["idioma"],
                 foto_url=data.foto_url,
                 acepta_terminos_at=ahora, terminos_version=TERMINOS_VERSION,
                 acepta_datos_at=ahora, datos_version=DATOS_VERSION)
@@ -194,6 +195,11 @@ def patch_me(data: UserPatch, db: Session = Depends(get_db), user: User = Depend
                 f"{user.moneda} siguen siendo {user.moneda}, solo se muestran con "
                 f"otro formato."
             )
+        if "idioma" not in patch:
+            user.idioma = _paises.pais_de(cod)["idioma"]
+    if "idioma" in patch and patch["idioma"] is not None:
+        if patch["idioma"] not in {"es", "en", "pt"}:
+            raise HTTPException(422, "Ese idioma no esta disponible")
     for k, v in patch.items():
         if k == "_aviso":
             continue
