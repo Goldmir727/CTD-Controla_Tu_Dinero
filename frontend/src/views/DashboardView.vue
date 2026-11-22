@@ -56,7 +56,7 @@
 -->
 <section class="card card-balance">
       <div class="eyebrow">BALANCE DE {{ mesLabel }}</div>
-      <div class="big-number" style="font-size: 32px">{{ balance >= 0 ? '+' : '−' }}${{ fmt(Math.abs(balance)) }} · {{ balancePct }}% disponible</div>
+      <div class="big-number" :class="balanceColorClass" style="font-size: 32px">{{ balance >= 0 ? '+' : '−' }}${{ fmt(Math.abs(balance)) }} · {{ balancePct }}% disponible</div>
       <hr class="divider" />
       <div class="grid-2">
         <div><div class="eyebrow">INGRESOS</div><strong>${{ fmt(ingresos) }}</strong></div>
@@ -272,6 +272,7 @@ function guardarCache() {
 // El backend ya decide el corte segun la preferencia del usuario; aqui solo se
 // usa para las rotulos. El fallback es MENSUAL porque es el default del producto.
 const balancePct = computed(() => (ingresos.value > 0 ? Math.round((balance.value / ingresos.value) * 100) : 0))
+const balanceColorClass = computed(() => balance.value > 0 ? 'pos' : balance.value < 0 ? 'neg' : 'zero')
 const usaQuincena = computed(() => revision.value?.usa_quincena ?? false)
 /** Agenda diaria: fijos previstos vs registrados por dia */
 const totalPrevistos = ref(0)
@@ -396,6 +397,7 @@ onMounted(async () => {
 .unidad { font-size: .52em; font-weight: 700; opacity: .6; letter-spacing: .04em; }
 .pos { color: var(--mint); }
 .neg { color: var(--danger); }
+.zero { color: var(--ink-soft); }
 .aviso-moneda { display: flex; gap: 10px; align-items: flex-start; border-left: 3px solid var(--warning); background: rgba(216, 154, 39, .07); }
 .aviso-moneda > i { font-size: 20px; color: var(--warning); margin-top: 1px; flex: none; }
 .aviso-moneda p { margin: 4px 0 0; }
