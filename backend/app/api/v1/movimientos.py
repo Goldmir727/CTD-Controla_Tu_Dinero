@@ -1,12 +1,13 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, get_perfil
 from app.models.perfil import Perfil
 from app.models.finance import Account, Category, Transaction
+from app.models.goals import Recurring
 from app.models.user import User
 from app.schemas.finance import MovimientoIn, MovimientoPatch
 
@@ -58,6 +59,46 @@ def crear(
             return {**_out(prev), "reutilizado": True}
     _validar(data.tipo, data.fecha, data.cuenta_id, data.categoria_id, db, user, perfil)
     mov = Transaction(user_id=user.id, perfil_id=perfil.id, idempotency_key=idempotency_key, **data.model_dump())
+    db.add(mov)
+    db.commit()
+    db.refresh(mov)
+    return _out(mov)
+
+
+@router.post("/movimientos/desde-recurrente/{recurrente_id}", status_code=201)
+def crear_desde_recurrente(
+    recurrente_id: str,
+    fecha: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    perfil: Perfil = Depends(get_perfil),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    """Crea un movimiento automático a partir de un fijo recurrente.
+
+    Se usa desde Agenda para registrar un previsto con un clic: copia nombre,
+    monto, tipo, cuenta y categoría del fijo y los guarda como movimiento real
+    en la fecha indicada (default: hoy).
+    """
+    from datetime import date as _date
+
+    r = db.query(Recurring).filter_by(id=recurrente_id, user_id=user.id,
+                                      perfil_id=perfil.id).first()
+    if not r:
+        raise HTTPException(404, "Fijo no encontrado")
+    fecha_uso = fecha or _date.today().isoformat()
+    clave = idempotency_key or f"rec:{recurrente_id}:{fecha_uso}"
+    prev = db.query(Transaction).filter_by(user_id=user.id, perfil_id=perfil.id,
+                                           idempotency_key=clave).first()
+    if prev:
+        return {**_out(prev), "reutilizado": True}
+    _validar(r.tipo, fecha_uso, r.cuenta_id, r.categoria_id, db, user, perfil)
+    mov = Transaction(
+        user_id=user.id, perfil_id=perfil.id, idempotency_key=clave,
+        tipo=r.tipo, monto=r.monto, fecha=fecha_uso,
+        descripcion=r.nombre, categoria_id=r.categoria_id,
+        cuenta_id=r.cuenta_id, metodo_id=r.metodo_id,
+    )
     db.add(mov)
     db.commit()
     db.refresh(mov)

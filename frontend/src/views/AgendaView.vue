@@ -55,6 +55,7 @@ const error = ref('')
 const seleccion = ref<number>(hoy.getDate())
 const moneda = ref('COP')
 const offline = useOffline()
+const registroOK = ref<string | null>(null)
 
 const dias = computed(() => datos.value?.dias ?? [])
 const inicio = computed(() => datos.value?.inicio_semana ?? 0)
@@ -143,7 +144,28 @@ function irHoy() {
 
 /** Registrar algo en el día elegido: la fecha ya viene puesta. */
 function registrar(dia: number) {
-  router.push({ path: '/movimientos/nuevo', query: { fecha: `${mes.value}-${String(dia).padStart(2, '0')}` } })
+  // Si hay previstos, registrar el primero automáticamente; si no, ir a nuevo.
+  const previstos = diaSel.value?.fijos_previstos ?? []
+  if (previstos.length === 1) {
+    void registrarFijo(previstos[0])
+  } else if (previstos.length > 1) {
+    // varios: el usuario elige cuál con el botón de cada fijo
+    return
+  } else {
+    router.push({ path: '/movimientos/nuevo', query: { fecha: `${mes.value}-${String(dia).padStart(2, '0')}` } })
+  }
+}
+
+/** Crea el movimiento automáticamente desde un fijo previsto (un clic). */
+async function registrarFijo(f: { id: string; nombre: string; tipo: string; monto: number }) {
+  const fecha = `${mes.value}-${String(seleccion.value).padStart(2, '0')}`
+  try {
+    await api.post(`/movimientos/desde-recurrente/${f.id}`, null, { params: { fecha } })
+    registroOK.value = f.id
+    await cargar()
+  } catch (e: any) {
+    error.value = e?.response?.data?.detail ?? 'No se pudo registrar el fijo.'
+  }
 }
 
 watch([mes, offline.conectado], () => { void cargar() })
@@ -266,6 +288,11 @@ onMounted(async () => {
             <strong :class="f.tipo === 'ingreso' ? 'pos' : 'neg'">
               {{ f.tipo === 'ingreso' ? '+' : '−' }}{{ fmt(f.monto) }}
             </strong>
+            <button class="btn-registrar-fijo" :disabled="registroOK === f.id"
+                    @click.stop="registrarFijo(f)"
+                    :title="registroOK === f.id ? 'Registrado' : 'Registrar este fijo'">
+              {{ registroOK === f.id ? 'Listo' : 'Registrar' }}
+            </button>
           </li>
         </ul>
 
@@ -415,4 +442,12 @@ onMounted(async () => {
 .fijo-registrado { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--danger-soft); color: var(--danger-text); }
 .lista-fijos .quien > span { font-weight: 600; }
 .lista-fijos small { font-size: 11.5px; }
+.btn-registrar-fijo {
+  flex: none; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: 700 11.5px var(--font);
+  cursor: pointer;
+}
+.btn-registrar-fijo:hover { border-color: var(--mint); color: var(--mint-text); }
+.btn-registrar-fijo:disabled { opacity: .6; cursor: not-allowed; color: var(--ink-soft); border-color: var(--line); }
 </style>
