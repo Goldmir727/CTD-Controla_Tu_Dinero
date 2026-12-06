@@ -86,8 +86,8 @@ def crear_desde_recurrente(
                                       perfil_id=perfil.id).first()
     if not r:
         raise HTTPException(404, "Fijo no encontrado")
-    fecha_uso = fecha or _date.today().isoformat()
-    clave = idempotency_key or f"rec:{recurrente_id}:{fecha_uso}"
+    fecha_uso = _date.fromisoformat(fecha) if fecha else _date.today()
+    clave = idempotency_key or f"rec:{recurrente_id}:{fecha_uso.isoformat()}"
     prev = db.query(Transaction).filter_by(user_id=user.id, perfil_id=perfil.id,
                                            idempotency_key=clave).first()
     if prev:
